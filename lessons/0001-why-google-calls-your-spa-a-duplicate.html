@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1 — Why Google calls your SPA a duplicate</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#6b6b6b; --rule:#e0ddd6; --accent:#2e5c7a;
+          --add:#2e7d32; --del:#b23b3b; --warn:#9a7d1f; }
+  body { font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+         max-width:42rem; margin:3rem auto; padding:0 1.5rem; color:var(--ink);
+         line-height:1.58; background:#fbfaf7; }
+  h1 { font-size:1.9rem; line-height:1.15; margin-bottom:.2rem; }
+  .sub { color:var(--muted); font-style:italic; margin-top:0; }
+  h2 { font-size:1.15rem; margin-top:2.2rem; border-bottom:1px solid var(--rule);
+       padding-bottom:.25rem; }
+  h3 { font-size:1rem; margin-top:1.5rem; color:var(--accent); }
+  code { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:.84em;
+         background:#eef1f4; padding:.1em .3em; border-radius:3px; }
+  figure { margin:1.2rem 0; }
+  figcaption { font-size:.86rem; color:var(--muted); margin-bottom:.35rem; }
+  pre { background:#f4f6f8; border-left:3px solid var(--accent); padding:.9rem 1rem;
+        overflow-x:auto; font-family:"SF Mono",Menlo,Consolas,monospace; font-size:.79rem;
+        line-height:1.45; }
+  blockquote { border-left:3px solid var(--warn); margin:1.2rem 0; padding:.3rem 1rem;
+               color:#3a3a3a; background:#faf6ea; }
+  table { border-collapse:collapse; width:100%; font-size:.82rem; margin:1rem 0; }
+  th,td { border:1px solid var(--rule); padding:.45rem .55rem; text-align:left; vertical-align:top; }
+  th { background:#eef1f4; }
+  .defense { background:#1a1a1a; color:#f4f1e8; padding:1rem 1.2rem; border-radius:6px;
+             margin:1.4rem 0; }
+  .defense b { color:#e8c98a; }
+  .defense code { background:#3a3f44; color:#f4f1e8; }
+  a { color:var(--accent); }
+  .add { color:var(--add); } .del { color:var(--del); }
+  .foot { margin-top:2.5rem; border-top:1px solid var(--rule); padding-top:1rem;
+          font-size:.85rem; color:var(--muted); }
+  .ask { background:#eef4f7; border:1px solid #cfe0e8; border-radius:6px;
+         padding:.7rem 1rem; font-size:.9rem; }
+  .listen { background:#fff7df; border:1px solid #eadca8; border-radius:6px;
+            padding:.7rem 1rem; font-size:.9rem; }
+  .skip { position:absolute; left:-999px; top:auto; width:1px; height:1px; overflow:hidden; }
+  .skip:focus { left:1rem; top:1rem; width:auto; height:auto; padding:.5rem .7rem;
+                background:#fff; border:2px solid var(--accent); border-radius:4px; z-index:1; }
+
+  /* ---- micro-world ---- */
+  .world { border:2px solid var(--accent); border-radius:8px; padding:1rem 1.1rem;
+           background:#fff; margin:1.4rem 0; }
+  .world h3 { margin-top:.2rem; }
+  .world fieldset { border:1px solid var(--rule); border-radius:6px; margin:.7rem 0;
+                    padding:.5rem .8rem; font-size:.9rem; }
+  .world legend { font-weight:bold; font-size:.85rem; color:var(--accent); padding:0 .3rem; }
+  .world label { display:block; margin:.25rem 0; cursor:pointer; }
+  .world button { font:inherit; font-size:.88rem; padding:.4rem .8rem; margin:.25rem .35rem .25rem 0;
+                  border:1px solid var(--accent); border-radius:6px; background:#eef4f7;
+                  color:var(--accent); cursor:pointer; }
+  .world button:hover:enabled { background:#dbe7ef; }
+  .world button:disabled { opacity:.45; cursor:not-allowed; }
+  .fetchlog { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:.74rem;
+              background:#f4f6f8; border-radius:6px; padding:.6rem .8rem; margin:.6rem 0;
+              white-space:pre-wrap; }
+  .gview { border-radius:6px; padding:.7rem .9rem; margin:.6rem 0; font-size:.88rem;
+           background:#f7f3ea; border:1px solid #e3d9bd; }
+  .gview .cluster { border:1px dashed #b9a86a; border-radius:6px; padding:.45rem .6rem;
+                    margin:.45rem 0; background:#fffdf6; }
+  .verdict-bad { color:var(--del); font-weight:bold; }
+  .verdict-ok { color:var(--add); font-weight:bold; }
+  .verdict-meh { color:var(--warn); font-weight:bold; }
+  .htmlbite { font-family:"SF Mono",Menlo,Consolas,monospace; font-size:.72rem;
+              color:#444; background:#eef1f4; border-radius:4px; padding:.15rem .4rem;
+              display:inline-block; margin-top:.2rem; }
+
+  /* ---- quiz ---- */
+  .quiz { border:2px solid var(--warn); border-radius:8px; padding:1rem 1.1rem;
+          background:#fffdf4; margin:1.4rem 0; }
+  .quiz fieldset { border:1px solid var(--rule); border-radius:6px; margin:.8rem 0;
+                   padding:.6rem .9rem; }
+  .quiz legend { font-weight:bold; font-size:.92rem; padding:0 .3rem; }
+  .quiz label { display:block; margin:.3rem 0; cursor:pointer; font-size:.92rem; }
+  .quiz button { font:inherit; font-size:.9rem; padding:.45rem 1rem; border:1px solid var(--warn);
+                 border-radius:6px; background:#faf6ea; cursor:pointer; }
+  .qfb { margin:.5rem 0 0; font-size:.88rem; border-radius:6px; padding:.5rem .7rem; display:none; }
+  .qfb.good { display:block; background:#e9f4ea; border:1px solid #bcd9bf; }
+  .qfb.bad  { display:block; background:#f9ebeb; border:1px solid #e0bcbc; }
+</style>
+</head>
+<body>
+<a class="skip" href="#lesson-main">Skip to lesson content</a>
+<main id="lesson-main">
+
+<h1>Why Google calls your SPA a duplicate</h1>
+<p class="sub">Lesson 1 · mission: fix “Duplicate without user-selected canonical” on a Vite React SPA + Supabase</p>
+
+<p>Google Search Console is telling you something precise, not vague: it fetched several
+of your URLs, the HTML it got back was <em>the same bytes</em> every time, and none of
+those pages declared which URL should represent the group. This lesson gives you one
+win: you will be able to explain exactly why that happens to a client-rendered SPA —
+and predict which fixes work before trying them.</p>
+
+<h2>1. What Googlebot actually receives from your site</h2>
+
+<p>Your Vite build ships one <code>index.html</code>. Whatever URL is requested —
+<code>/</code>, <code>/rooms/12</code>, <code>/pricing</code> — static hosting returns
+that same file, and React Router + Supabase queries build the real page <em>later, in
+the browser</em>.</p>
+
+<figure>
+  <figcaption>The only HTML your server sends, for every route.</figcaption>
+  <p class="listen"><b>Listen first:</b> the snippet is a nearly empty HTML page. Its body
+  contains a single empty <code>div</code> with the id “root”, followed by a script tag
+  loading the JavaScript bundle. There is no page text, no title specific to the route,
+  and no canonical link. Every URL on the site returns exactly this.</p>
+  <pre aria-hidden="true">&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+  &lt;head&gt;
+    &lt;title&gt;My App&lt;/title&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;div id="root"&gt;&lt;/div&gt;
+    &lt;script type="module" src="/assets/index-B3nT2.js"&gt;&lt;/script&gt;
+  &lt;/body&gt;
+&lt;/html&gt;</pre>
+</figure>
+
+<p>Google indexes in <strong>two waves</strong>:</p>
+<table>
+  <tr><th>Wave</th><th>What happens</th><th>When</th></tr>
+  <tr><td><b>1 — Crawl</b></td><td>Googlebot fetches the raw HTML. No JavaScript runs.</td><td>Immediately</td></tr>
+  <tr><td><b>2 — Render</b></td><td>The page goes into a <em>render queue</em>; later, a headless Chromium runs your JS (including Supabase fetches) and re-reads the result.</td><td>Later — hours to weeks, not guaranteed to succeed</td></tr>
+</table>
+
+<p>Duplicate detection and canonical grouping start at <b>wave 1</b>. Identical HTML for
+many URLs → Google clusters them as one page, elects one canonical itself, and stamps
+the rest <em>“Duplicate without user-selected canonical”</em> — “user” meaning
+<em>you</em>, the site owner, because your HTML never said
+<code>&lt;link rel="canonical"&gt;</code>.</p>
+
+<h2>2. Micro-world: be the Googlebot 🕷️</h2>
+
+<p>Crawl a tiny three-page site yourself. Pick how the site is built, run wave 1, then
+wave 2, and watch Google’s duplicate clusters and the GSC verdicts form.</p>
+
+<div class="world" id="world">
+  <h3>Googlebot crawl simulator</h3>
+  <fieldset>
+    <legend>How is the site built?</legend>
+    <label><input type="radio" name="mode" value="csr" checked>
+      <b>A. Your SPA today</b> — client-side rendering, no canonical tags</label>
+    <label><input type="radio" name="mode" value="csr-helmet">
+      <b>B. SPA + JS-injected tags</b> — react-helmet adds title/canonical <em>after</em> JS runs</label>
+    <label><input type="radio" name="mode" value="prerender">
+      <b>C. Prerendered</b> — build step writes real HTML + canonical per route</label>
+  </fieldset>
+
+  <p>
+    <button id="btn-crawl">▶ Wave 1: crawl HTML</button>
+    <button id="btn-render" disabled>▶ Wave 2: render queue (run JS)</button>
+    <button id="btn-reset">↺ Reset</button>
+  </p>
+
+  <div id="fetchlog" class="fetchlog" role="log" aria-label="Crawl log">Crawl log: press “Wave 1” to fetch the three URLs.</div>
+
+  <div class="gview" aria-live="polite">
+    <b>🧠 Google’s view (duplicate clusters → canonical → GSC verdict)</b>
+    <div id="gview-body"><p style="margin:.4rem 0">Nothing crawled yet.</p></div>
+  </div>
+</div>
+
+<p><b>Things to try:</b> run mode A and see all three URLs collapse into one cluster.
+Then run mode B and notice wave 1 looks <em>identical to A</em> — the canonical tags
+only appear in wave 2, where one page’s Supabase fetch times out and stays a shell
+(this happens on real sites: the render is delayed, budgeted, and fallible). Then run
+mode C and see every URL indexed at wave 1, no rendering needed.</p>
+
+<h2>3. So the problem is really three stacked facts</h2>
+<ol>
+  <li><b>Wave 1 sees no content.</b> Every route returns the same empty shell, so
+      by content, your URLs <em>are</em> duplicates at crawl time.</li>
+  <li><b>No canonical is declared in the HTML Google trusts most.</b> The raw response
+      has no <code>&lt;link rel="canonical"&gt;</code>, so the cluster has no
+      user-selected representative → the exact GSC message you’re seeing.</li>
+  <li><b>Wave 2 is not a rescue.</b> Rendering is delayed and rationed
+      (crawl/render budget), and your content depends on runtime Supabase requests
+      that can time out or fail inside Google’s renderer. Tags injected by JavaScript
+      are seen late or never.</li>
+</ol>
+
+<blockquote><b>Objection:</b> “But Google says it renders JavaScript now!” — It does,
+eventually, best-effort. Canonicalization and duplicate grouping still begin from the
+raw HTML, and Google’s own docs tell you not to rely on the renderer for critical tags.
+For a small site, weeks of “eventually” looks exactly like your GSC report.</blockquote>
+
+<h2>4. The fix menu (for Vite + static Supabase hosting)</h2>
+
+<table>
+  <tr><th>Option</th><th>What it does</th><th>Verdict for you</th></tr>
+  <tr>
+    <td><b>Build-time prerendering (SSG)</b> — e.g. <code>vite-react-ssg</code>, vike,
+        or a custom script that fetches Supabase data at build time and emits one real
+        HTML file per route</td>
+    <td>Wave 1 sees unique content + unique <code>&lt;title&gt;</code>, meta description,
+        and <code>&lt;link rel="canonical"&gt;</code> per URL</td>
+    <td class="add"><b>Recommended.</b> Works on pure static hosting; no server needed.
+        Re-run the build (or a scheduled rebuild) when Supabase data changes.</td>
+  </tr>
+  <tr>
+    <td><b>react-helmet / client-side canonical only</b></td>
+    <td>Tags appear only after wave-2 rendering</td>
+    <td class="del">Not sufficient alone — this is mode B in the simulator. Do add the
+        tags (they help once rendered), but don’t expect them to fix the report.</td>
+  </tr>
+  <tr>
+    <td><b>SSR migration</b> (Next.js, React Router v7 framework mode)</td>
+    <td>Server renders real HTML per request</td>
+    <td class="warn">The thorough fix, but a big change and needs a server/edge runtime —
+        out of scope for now per your mission.</td>
+  </tr>
+  <tr>
+    <td><b>URL hygiene + sitemap</b> — one host (www vs non-www), one scheme, no
+        duplicate paths, submit <code>sitemap.xml</code> listing only canonical URLs</td>
+    <td>Gives Google consistent signals about which URLs exist</td>
+    <td class="add">Do this regardless — cheap, and duplicate clusters often include
+        <code>?query</code>/host variants you didn’t notice.</td>
+  </tr>
+</table>
+
+<figure>
+  <figcaption>The shape of the fix: what wave 1 should return for <code>/rooms/12</code> after prerendering.</figcaption>
+  <p class="listen"><b>Listen first:</b> after prerendering, the HTML for the room page
+  contains a route-specific title (“Deluxe Room — My App”), a meta description, a
+  canonical link pointing to its own full URL, and the actual room content inside the
+  root div — before any JavaScript runs. React then “hydrates” on top of it.</p>
+  <pre aria-hidden="true">&lt;head&gt;
+  &lt;title&gt;Deluxe Room — My App&lt;/title&gt;
+  &lt;meta name="description" content="Book the Deluxe Room…"&gt;
+  <span class="add">&lt;link rel="canonical" href="https://example.com/rooms/12"&gt;</span>
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div id="root"&gt;<span class="add">&lt;h1&gt;Deluxe Room&lt;/h1&gt;&lt;p&gt;From $120/night…&lt;/p&gt;</span>&lt;/div&gt;
+  &lt;script type="module" src="/assets/index-B3nT2.js"&gt;&lt;/script&gt;
+&lt;/body&gt;</pre>
+</figure>
+
+<h2>5. Check yourself ✍️</h2>
+
+<div class="quiz">
+  <form id="quizform">
+    <fieldset>
+      <legend>Q1. GSC says “Duplicate without user-selected canonical”. Who is the “user” that failed to select?</legend>
+      <label><input type="radio" name="q1" value="a"> The visitor whose browser session created the duplicate page</label>
+      <label><input type="radio" name="q1" value="b"> The Googlebot renderer that gave up before choosing a page</label>
+      <label><input type="radio" name="q1" value="c"> You the site owner, whose HTML never declared a canonical</label>
+    </fieldset>
+    <fieldset>
+      <legend>Q2. Why does adding <code>&lt;link rel="canonical"&gt;</code> via react-helmet alone usually fail to fix this?</legend>
+      <label><input type="radio" name="q2" value="a"> The tag only exists after wave-2 rendering, which is late and unreliable</label>
+      <label><input type="radio" name="q2" value="b"> Google ignores canonical tags on any site smaller than ten pages</label>
+      <label><input type="radio" name="q2" value="c"> React strips out unknown head tags during its hydration passes</label>
+    </fieldset>
+    <fieldset>
+      <legend>Q3. Which single change makes wave 1 stop seeing duplicates on static hosting?</legend>
+      <label><input type="radio" name="q3" value="a"> Submitting the sitemap again so Google recrawls all the routes</label>
+      <label><input type="radio" name="q3" value="b"> Prerendering each route to its own HTML file at build time</label>
+      <label><input type="radio" name="q3" value="c"> Moving the Supabase queries into a faster edge-region database</label>
+    </fieldset>
+    <button type="submit">Check answers</button>
+    <p class="qfb" id="qfb" role="status"></p>
+  </form>
+</div>
+
+<div class="defense">
+<b>Cold-recall defense (one breath):</b><br>
+Every route of my SPA returns the same empty <code>index.html</code>; Google’s wave-1
+crawl sees identical bytes with no <code>rel=canonical</code>, clusters them as
+duplicates, and picks its own representative. JS-injected tags arrive only in the
+unreliable wave-2 render, so the fix is to make wave 1 unique: prerender each route
+with its own content and canonical at build time.
+</div>
+
+<h2>Read next</h2>
+<ul>
+  <li>Lesson 2 (planned): implementing prerendering for your Vite + Supabase routes</li>
+</ul>
+
+<h2>Primary source</h2>
+<p><a href="https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics">Google
+Search Central — JavaScript SEO basics</a> (~10-min read) — the official description of
+the crawl → render-queue pipeline this lesson simulates. Pair with
+<a href="https://developers.google.com/search/docs/crawling-indexing/canonicalization">How
+Google chooses canonical URLs</a> (~8 min).</p>
+
+<p class="ask">💬 I'm your teacher for this — ask me followups any time.</p>
+
+<p class="foot">Lesson 1 · workspace teach/seo · mission: fix “Duplicate without user-selected canonical”</p>
+</main>
+
+<script>
+(function () {
+  var URLS = ["/", "/rooms/12", "/rooms/34"];
+  var SHELL = '<div id="root"></div><script src="bundle.js">…';
+  var state = { crawled: false, rendered: false };
+
+  function mode() {
+    return document.querySelector('input[name="mode"]:checked').value;
+  }
+
+  // What each URL's HTML "is" at a given stage. hash groups duplicates.
+  function pages(stage) {
+    var m = mode();
+    return URLS.map(function (u, i) {
+      if (m === "prerender") {
+        return { url: u, hash: "h" + i, canonical: u,
+                 bite: '<title>' + niceTitle(u) + '</title> <link rel=canonical href="' + u + '"> <h1>' + niceTitle(u) + '</h1>…' };
+      }
+      if (stage === 1) {
+        return { url: u, hash: "shell", canonical: null, bite: SHELL };
+      }
+      // stage 2, CSR variants: JS ran. /rooms/34's Supabase fetch times out.
+      var timedOut = (u === "/rooms/34");
+      if (timedOut) {
+        return { url: u, hash: "shell", canonical: null, timedOut: true,
+                 bite: SHELL + '  ⚠ supabase fetch timed out in renderer' };
+      }
+      return { url: u, hash: "h" + i,
+               canonical: (m === "csr-helmet") ? u : null,
+               bite: '<h1>' + niceTitle(u) + '</h1>…' +
+                     (m === "csr-helmet" ? ' <link rel=canonical href="' + u + '">' : '') };
+    });
+  }
+
+  function niceTitle(u) {
+    if (u === "/") return "Home";
+    return "Room " + u.split("/").pop();
+  }
+
+  function logCrawl(stage) {
+    var lines = pages(stage).map(function (p) {
+      var tag = stage === 1 ? "GET (wave 1, no JS)" : "RENDER (wave 2, headless Chromium)";
+      return tag + " " + p.url + "  →  200\n    " + p.bite;
+    });
+    var head = stage === 1 ? "— Wave 1: raw HTML fetched —" :
+                             "— Wave 2: JS executed in render queue —";
+    var log = document.getElementById("fetchlog");
+    log.textContent += "\n\n" + head + "\n" + lines.join("\n");
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function googleView(stage) {
+    var ps = pages(stage);
+    // cluster by hash
+    var clusters = {};
+    ps.forEach(function (p) { (clusters[p.hash] = clusters[p.hash] || []).push(p); });
+
+    var html = "";
+    Object.keys(clusters).forEach(function (h) {
+      var group = clusters[h];
+      var declared = group.filter(function (p) { return p.canonical; });
+      var canonical, how;
+      if (declared.length === group.length && group.length === 1) {
+        canonical = group[0].url; how = "declared by site owner ✅";
+      } else if (group.length === 1) {
+        canonical = group[0].url; how = "unique content, no competition";
+      } else {
+        canonical = group[0].url; how = "Google guessed (shortest/first-seen URL) ⚠️";
+      }
+      html += '<div class="cluster"><b>Cluster</b> (content hash <code>' + h + '</code>) — canonical: <code>' + canonical + '</code> <em>(' + how + ')</em><ul style="margin:.3rem 0 .1rem">';
+      group.forEach(function (p) {
+        var v;
+        if (group.length === 1 && p.canonical) {
+          v = '<span class="verdict-ok">Indexed ✅</span>';
+        } else if (group.length === 1) {
+          v = '<span class="verdict-meh">Indexable, but Google chose the canonical itself</span>';
+        } else if (p.url === canonical) {
+          v = '<span class="verdict-meh">Indexed as the cluster’s representative</span>';
+        } else {
+          v = '<span class="verdict-bad">“Duplicate without user-selected canonical” ❌</span>';
+        }
+        if (p.timedOut) v += ' <span class="verdict-bad">(render failed — still a shell)</span>';
+        html += "<li><code>" + p.url + "</code> — " + v + "</li>";
+      });
+      html += "</ul></div>";
+    });
+
+    if (stage === 2 && mode() !== "prerender") {
+      html += '<p style="font-size:.8rem;margin:.4rem 0 0">⏳ In reality wave 2 arrives '
+        + 'hours-to-weeks after wave 1, per page, budget permitting. The wave-1 verdict '
+        + 'above is what sits in your GSC report meanwhile.</p>';
+    }
+    document.getElementById("gview-body").innerHTML = html;
+  }
+
+  document.getElementById("btn-crawl").addEventListener("click", function () {
+    state.crawled = true;
+    logCrawl(1);
+    googleView(1);
+    document.getElementById("btn-render").disabled = (mode() === "prerender");
+    if (mode() === "prerender") {
+      document.getElementById("gview-body").innerHTML +=
+        '<p style="font-size:.8rem;margin:.4rem 0 0">🎉 No render needed for indexing decisions — wave 1 already had everything.</p>';
+    }
+    this.disabled = true;
+  });
+
+  document.getElementById("btn-render").addEventListener("click", function () {
+    logCrawl(2);
+    googleView(2);
+    this.disabled = true;
+  });
+
+  function reset() {
+    document.getElementById("fetchlog").textContent = "Crawl log: press “Wave 1” to fetch the three URLs.";
+    document.getElementById("gview-body").innerHTML = '<p style="margin:.4rem 0">Nothing crawled yet.</p>';
+    document.getElementById("btn-crawl").disabled = false;
+    document.getElementById("btn-render").disabled = true;
+  }
+  document.getElementById("btn-reset").addEventListener("click", reset);
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="mode"]'), function (r) {
+    r.addEventListener("change", reset);
+  });
+
+  // ---- quiz ----
+  var KEY = { q1: "c", q2: "a", q3: "b" };
+  var WHY = {
+    q1: "“User-selected” means a canonical declared by the site (link tag, redirect, sitemap) — your HTML declared none.",
+    q2: "Helmet tags exist only after JS runs, i.e. wave 2 — delayed, budgeted, and fallible.",
+    q3: "Prerendering makes each URL’s raw HTML unique with its own canonical, fixing wave 1 itself."
+  };
+  document.getElementById("quizform").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var fb = document.getElementById("qfb");
+    var total = 0, right = 0, notes = [];
+    Object.keys(KEY).forEach(function (q) {
+      total++;
+      var sel = document.querySelector('input[name="' + q + '"]:checked');
+      if (sel && sel.value === KEY[q]) { right++; }
+      else { notes.push(q.toUpperCase() + ": " + WHY[q]); }
+    });
+    fb.className = "qfb " + (right === total ? "good" : "bad");
+    fb.innerHTML = right === total
+      ? "🎯 " + right + "/" + total + " — you’ve got the mechanism. Tell your teacher in chat!"
+      : "You got " + right + "/" + total + ".<br>" + notes.join("<br>");
+  });
+})();
+</script>
+</body>
+</html>
